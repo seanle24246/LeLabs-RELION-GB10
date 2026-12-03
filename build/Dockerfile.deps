@@ -1,0 +1,13 @@
+# RELION 5.1 build/run dependencies for aarch64 + CUDA 13.0 (DGX Spark / GB10, sm_121).
+# RELION itself is built from a bind-mounted clone by build-relion.sh, so iterations don't rebuild this layer.
+FROM nvidia/cuda:13.0.1-devel-ubuntu24.04
+ARG DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential cmake git ca-certificates pkg-config \
+      libfftw3-dev openmpi-bin libopenmpi-dev \
+      libtiff-dev libpng-dev libjpeg-dev zlib1g-dev \
+      libx11-dev libxft-dev libfltk1.3-dev \
+      python3 ghostscript time \
+    && rm -rf /var/lib/apt/lists/*
+# OpenMPI refuses to run as root without these; the container runs as root.
+ENV OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1

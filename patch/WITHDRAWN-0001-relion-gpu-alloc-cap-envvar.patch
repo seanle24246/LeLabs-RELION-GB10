@@ -1,0 +1,58 @@
+diff --git a/src/ml_optimiser.cpp b/src/ml_optimiser.cpp
+index b3090b89..7884d4ea 100644
+--- a/src/ml_optimiser.cpp
++++ b/src/ml_optimiser.cpp
+@@ -3639,6 +3639,20 @@ void MlOptimiser::expectation()
+             else
+                 allocationSize = free - required_free;
+ 
++            // Optional hard cap for unified-memory devices (e.g. NVIDIA GB10/Grace), where "free GPU memory"
++            // is the whole system's free RAM. Unset = upstream behaviour.
++            if (const char* capEnv = std::getenv("RELION_GPU_ALLOC_MAX_MB"))
++            {
++            	size_t capBytes = (size_t)std::strtoull(capEnv, nullptr, 10) * 1000 * 1000;
++            	if (capBytes == 0)
++            		REPORT_ERROR("RELION_GPU_ALLOC_MAX_MB is set but is not a positive number of MB.");
++            	size_t uncapped = allocationSize;
++            	if (allocationSize > capBytes)
++            		allocationSize = capBytes;
++            	printf("INFO: RELION_GPU_ALLOC_MAX_MB=%zu: custom allocator %zu MB (uncapped would be %zu MB).\n", capBytes/1000000, allocationSize/1000000, uncapped/1000000);
++            	fflush(stdout);
++            }
++
+             if (allocationSize < 200000000)
+                 printf("WARNING: The available space on the GPU after initialization (%zu MB) might be insufficient for the expectation step.\n", allocationSize/1000000);
+ 
+diff --git a/src/ml_optimiser_mpi.cpp b/src/ml_optimiser_mpi.cpp
+index ef1632a2..fc0099b8 100644
+--- a/src/ml_optimiser_mpi.cpp
++++ b/src/ml_optimiser_mpi.cpp
+@@ -17,6 +17,7 @@
+  * source code. Additional authorship citations may be added, but existing
+  * author citations must be preserved.
+  ***************************************************************************/
++#include <cstdlib>
+ #include "src/ml_optimiser_mpi.h"
+ #include "src/ml_optimiser.h"
+ #ifdef _CUDA_ENABLED
+@@ -1241,6 +1242,20 @@ void MlOptimiserMpi::expectation()
+ 				#endif
+ 			}
+ 
++			// Optional hard cap for unified-memory devices (e.g. NVIDIA GB10/Grace), where "free GPU memory"
++			// is the whole system's free RAM. Unset = upstream behaviour.
++			if (const char* capEnv = std::getenv("RELION_GPU_ALLOC_MAX_MB"))
++			{
++				size_t capBytes = (size_t)std::strtoull(capEnv, nullptr, 10) * 1000 * 1000;
++				if (capBytes == 0)
++					REPORT_ERROR("RELION_GPU_ALLOC_MAX_MB is set but is not a positive number of MB.");
++				size_t uncapped = allocationSize;
++				if (allocationSize > capBytes)
++					allocationSize = capBytes;
++				printf("INFO: RELION_GPU_ALLOC_MAX_MB=%zu: custom allocator %zu MB (uncapped would be %zu MB).\n", capBytes/1000000, allocationSize/1000000, uncapped/1000000);
++				fflush(stdout);
++			}
++
+ 			if (allocationSize < 200000000)
+ 				printf("WARNING: The available space on the GPU after initialization (%zu MB) might be insufficient for the expectation step.\n", allocationSize/1000000);
+ 
